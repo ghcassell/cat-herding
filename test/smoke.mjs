@@ -1,35 +1,37 @@
-// Drives the built game in real Chrome with every input device and fails on any console error. Run: npm run build && npm run smoke
+// Drives the built game in real Chrome with every input device and fails on any console error. Run: npm run build && npm run smoke [-- keyboard mouse touch tv pads levels]
 import assert from 'node:assert/strict'; import { existsSync } from 'node:fs'; import puppeteer from 'puppeteer-core';
 const exe = process.env.CHROME || ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
 const b = await puppeteer.launch({ executablePath: exe, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])] });
-const errs = [], wait = ms => new Promise(r => setTimeout(r, ms)), url = new URL('../dist/index.html', import.meta.url).href;
+const only = process.argv.slice(2), want = n => !only.length || only.includes(n), errs = [], wait = ms => new Promise(r => setTimeout(r, ms)), url = new URL('../dist/index.html', import.meta.url).href;
 const boot = async (w, h, o = {}) => {
   const c = await b.createBrowserContext(), p = await c.newPage(); await p.setViewport({ width: w, height: h, hasTouch: !!o.touch, isMobile: !!o.touch, deviceScaleFactor: 1 }); if (o.ua) await p.setUserAgent(o.ua); if (o.pre) await p.evaluateOnNewDocument(o.pre);
   p.on('pageerror', e => errs.push(o.name + ': ' + (e.stack || e))); p.on('console', m => (m.type() === 'error' || /THREE|WebGL.*(error|invalid)/i.test(m.text())) && errs.push(o.name + ': ' + m.text())); await p.goto(url);
   p.state = s => p.waitForFunction(s => __hc?.s.state === s && !__hc.s.busy, { timeout: 25000 }, s).catch(async () => { throw new Error(`${o.name}: wanted "${s}", got "${await p.evaluate(() => __hc.s.state)}"`); }); p.sim = f => p.evaluate(`(s=>(${f}))(__hc.s.sim)`); await p.state('title'); await wait(900); return p;
 };
 
-{ // keyboard: first run story → level 1 → pause → results → next
+if (want('keyboard')) { // first run story → level 1 → pause → results → next
   const p = await boot(1280, 720, { name: 'keyboard' }), k = p.keyboard; await k.press('Enter'); await p.state('story'); await k.press('Escape'); await p.state('meet'); await k.press('Enter'); await p.state('play'); await wait(1700); const x0 = await p.sim('s.dogs[0].x');
   await k.down('ArrowRight'); await wait(700); await k.up('ArrowRight'); assert(await p.sim('s.dogs[0].x') > x0 + 1.5, 'arrow keys move the dog'); await k.press('Space'); await wait(60); assert(await p.sim('s.dogs[0].barkT') < .5, 'tap barks'); await k.down('Space'); await wait(500); assert(await p.sim('s.dogs[0].laser.on'), 'hold lasers'); await k.up('Space');
   await k.press('Escape'); await p.state('pause'); const t = await p.sim('s.t'); await wait(300); assert.equal(await p.sim('s.t'), t, 'pause stops time'); await k.press('Escape'); await p.state('play');
   await p.sim('s.cats.forEach(c => { c.x = s.goal.x + 2; c.z = s.goal.z + 1; })'); await p.state('res'); assert(await p.evaluate(() => __hc.save.paws[1] >= 2 && JSON.parse(localStorage.getItem('herdingcats.v1')).total === 5), 'progress saved'); await k.press('Enter'); await p.state('meet'); assert.equal(await p.sim('s.L.id'), 2); await p.close();
 }
-{ // mouse: menus, back button, follow the pointer, click to bark
+if (want('mouse')) { // menus, back button, follow the pointer, click to bark
   const p = await boot(1280, 720, { name: 'mouse' }), at = s => p.$eval(s, e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), click = async s => p.mouse.click(...await at(s)); await p.mouse.move(400, 300); await p.mouse.move(420, 320);
   for (const [k, st] of [['kennel', 'kennel'], ['cats', 'cats'], ['opts', 'opts']]) { await click(`[data-k=${k}]`); await p.state(st); await wait(300); await click('#back'); await p.state('title'); await wait(400); }
   await p.evaluate(() => { __hc.save.story = true; }); await click('[data-k=play]'); await p.state('map'); await click('.card'); await p.state('meet'); await click('#meet .btn'); await p.state('play'); await wait(1700); const q = await p.sim('[s.dogs[0].x, s.dogs[0].z]'); await p.mouse.click(1000, 500); await wait(900); const r = await p.sim('[s.dogs[0].x, s.dogs[0].z]'); assert(Math.hypot(q[0] - r[0], q[1] - r[1]) > 1.5, 'dog follows the mouse'); await p.close();
 }
-{ // touch: stick on the left, tap and hold on the right
+if (want('touch')) { // stick on the left, tap and hold on the right
   const p = await boot(844, 390, { name: 'touch', touch: true, pre: () => { try { localStorage.setItem('herdingcats.v1', '{"story":true}'); } catch { } } }); await p.evaluate(() => __hc.goMeet(__hc.LEVELS[0])); await p.state('meet'); const bt = await p.$('#meet .btn'); await bt.tap(); await p.state('play'); await wait(1700); const x0 = await p.sim('s.dogs[0].x'), T = p.touchscreen, f = await T.touchStart(150, 300); await f.move(210, 300); await wait(700); assert(await p.sim('s.dogs[0].x') > x0 + 1.2, 'stick moves the dog'); const g = await T.touchStart(700, 300); await wait(450); assert(await p.sim('s.dogs[0].laser.on'), 'touch hold lasers'); await g.end(); await f.end(); await (await p.$('#back')).tap(); await p.state('pause'); await p.close();
 }
-{ // TV: low tier, keyCode-only remote, OK latches the laser so the D-pad is free, Back works
+if (want('tv')) { // low tier, keyCode-only remote, OK latches the laser so the D-pad is free, Back works
   const p = await boot(1280, 720, { name: 'tv', pre: () => { delete window.WeakRef; delete window.FinalizationRegistry; }, ua: 'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.79 Safari/537.36' }); assert.equal(await p.evaluate(() => __hc.s.tier), 'low'); const key = (c, t) => p.evaluate((c, t) => { const e = new Event(t, { bubbles: true, cancelable: true }); e.keyCode = c; dispatchEvent(e); }, c, t), tap = async (c, ms = 40) => { await key(c, 'keydown'); await wait(ms); await key(c, 'keyup'); };
   await tap(40); assert.equal(await p.evaluate(() => __hc.ui.fi), 1, 'D-pad moves the focus'); await tap(38); await tap(13); await p.state('story'); await tap(461); await p.state('meet'); await tap(13); await p.state('play'); await wait(1700); await tap(13, 350); await wait(100); assert(await p.sim('s.dogs[0].laser.on'), 'laser latched'); await tap(13); await wait(100); assert(!await p.sim('s.dogs[0].laser.on'), 'laser unlatched'); await tap(461); await p.state('pause'); await p.close();
 }
-{ // two gamepads, co-op, all levels load
+if (want('pads')) { // two gamepads, co-op
   const p = await boot(1280, 720, { name: 'pads', pre: () => { const mk = i => ({ index: i, connected: true, axes: [0, 0, 0, 0], buttons: Array(17).fill(0).map(() => ({ pressed: false, value: 0 })), mapping: 'standard' }); window.pads = [mk(0), mk(1)]; navigator.getGamepads = () => window.pads; } }); const press = async (i, n) => { await p.evaluate((i, n) => { pads[i].buttons[n].pressed = true; }, i, n); await wait(80); await p.evaluate((i, n) => { pads[i].buttons[n].pressed = false; }, i, n); await wait(60); };
-  await p.evaluate(() => { __hc.save.players = 2; __hc.goMeet(__hc.LEVELS[4]); }); await p.state('meet'); await press(0, 0); await p.state('play'); await wait(1700); const a = await p.sim('s.dogs.map(d => d.x)'); await p.evaluate(() => { pads[0].axes[0] = 1; pads[1].axes[0] = -1; }); await wait(700); const c = await p.sim('s.dogs.map(d => d.x)'); assert(c[0] > a[0] + 1 && c[1] < a[1] - 1, 'each pad drives its own dog'); await p.evaluate(() => { pads[0].axes[0] = 0; pads[1].axes[2] = 1; }); await wait(300); assert(await p.sim('s.dogs[1].laser.on'), 'right stick aims the laser'); await press(0, 9); await p.state('pause');
-  for (let i = 0; i < 12; i++) { await p.evaluate(i => __hc.goMeet(__hc.LEVELS[i]), i); await wait(700); await p.state('meet'); await press(0, 0); await p.state('play'); await wait(1900); } await p.close();
+  await p.evaluate(() => { __hc.save.players = 2; __hc.goMeet(__hc.LEVELS[4]); }); await p.state('meet'); await press(0, 0); await p.state('play'); await wait(1700); const a = await p.sim('s.dogs.map(d => d.x)'); await p.evaluate(() => { pads[0].axes[0] = 1; pads[1].axes[0] = -1; }); await wait(700); const c = await p.sim('s.dogs.map(d => d.x)'); assert(c[0] > a[0] + 1 && c[1] < a[1] - 1, 'each pad drives its own dog'); await p.evaluate(() => { pads[0].axes[0] = 0; pads[1].axes[2] = 1; }); await wait(300); assert(await p.sim('s.dogs[1].laser.on'), 'right stick aims the laser'); await press(0, 9); await p.state('pause'); await p.close();
 }
-await b.close(); assert.deepEqual(errs, []); console.log('smoke ok: keyboard, mouse, touch, TV remote, gamepads, all 12 levels, no console errors');
+if (want('levels')) { // every level loads and plays
+  const p = await boot(1280, 720, { name: 'levels' }); for (let i = 0; i < 12; i++) { await p.evaluate(i => __hc.goMeet(__hc.LEVELS[i]), i); await wait(700); await p.state('meet'); await p.keyboard.press('Enter'); await p.state('play'); await wait(1900); } await p.close();
+}
+await b.close(); assert.deepEqual(errs, []); console.log('smoke ok, no console errors:', only.join(', ') || 'keyboard, mouse, touch, TV remote, gamepads, all 12 levels');
