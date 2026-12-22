@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#2a1740">
+<title>Herding Cats: The Great Meowgration</title>
+<meta name="description" content="One dog. Forty-five cats. No plan. A silly epic for your browser or TV.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 3l7 5h10l7-5v16a12 11 0 0 1-24 0z' fill='%23f29a3f'/><circle cx='11' cy='17' r='2.6'/><circle cx='21' cy='17' r='2.6'/><path d='M14 22h4l-2 2z' fill='%23e8707c'/></svg>">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="c" aria-label="Herding Cats game view"></canvas>
+<div id="ui"></div>
+<button id="back" aria-label="Back or pause"></button>
+<div id="turn"><p>Herding cats needs a wider view. Turn your phone, or widen the window.</p><small>The cats would like it noted that they were here first.</small></div>
+<div id="boot"><div class="bootcat"></div><p>Waking the cats...</p><small>This may take several attempts.</small></div>
+<noscript>This game needs JavaScript. The cats need nothing from you.</noscript>
+<script>
+// Smart TVs from 2020-21 run Chromium < 84, which lacks these. ponytail: never collects, leaks a few bytes per disposed geometry
+window.WeakRef = window.WeakRef || class { constructor(v) { this.v = v; } deref() { return this.v; } };
+window.FinalizationRegistry = window.FinalizationRegistry || class { register() { } unregister() { } };
+</script>
+<script>/*JS*/</script>
+</body>
+</html>
