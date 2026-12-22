@@ -248,7 +248,7 @@ export class Creatures {
           if(vLook.y>7.5&&vLook.y<8.5) em=C*.35;
           if(vLook.y>9.5){ em=C*.55; vec3 sc=vRest*46.; float st=h13(floor(sc)); em+=smoothstep(.965,1.,st)*smoothstep(.45,.0,length(fract(sc)-.5))*vec3(3.)*(.6+.4*sin(uTime*3.+st*900.)); }
         } else if(mat<1.5){
-          vec2 e=vEye.xy; float r=length(e), lid=vEye.w; bool dog=TAILY>.58; float pw=dog?.62:mix(.16,.74,vEye.z), ph=dog?.62:mix(.72,.8,vEye.z);
+          vec2 e=vEye.xy; float r=length(e), lid=vEye.w; bool dog=TAILY>.58; float pw=dog?.42:mix(.16,.74,vEye.z), ph=dog?.42:mix(.72,.8,vEye.z);
           vec3 iris=mix(vCE*1.25,vCE*.45,smoothstep(.2,1.,r+e.y*.3)); iris*=.85+.3*sin(atan(e.y,e.x)*24.)*.3;
           C=mix(iris,vec3(.012),smoothstep(1.05,.93,length(e/vec2(pw,ph)))); C=mix(C,vec3(.02),smoothstep(.84,.93,r));
           em+=vCE*uGlow*smoothstep(1.,.8,r)*(1.-smoothstep(1.05,.93,length(e/vec2(pw,ph)))*.7);
@@ -301,12 +301,13 @@ export function catLook(type, seed, size = 1) {
     case 'gold': return look(8, '#ffcc33', '#ffdd66', '#fff2a8', '#fff', o);
   }
 }
+const DOG_EYE = '#3fa9ff';
 export const DOG_LOOK = {
-  biscuit: look(6, '#1f1d22', '#a5622c', '#fdfaf4', '#5b3216', { seed: .3, size: 1.12, fur: 1.1 }),
-  waffles: look(7, '#e8963f', '#c97a2c', '#fffaf0', '#4a2810', { seed: .5, size: 1.08, fur: 1, leg: .55, fat: .35 }),
-  pickle: look(5, '#fbfaf7', '#1c1b1f', '#fff', '#3a2414', { seed: .7, size: 1.16, fur: .35, leg: 1.08, fat: -.1 }),
-  gravy: look(0, '#e6b064', '#f3cd8f', '#fff', '#3c2010', { seed: .2, size: 1.2, fur: 1.5, fat: .1 }),
-  steve: { ...catLook('ginger', .4, 1.18), size: 1.18 },
+  biscuit: look(6, '#1f1d22', '#a5622c', '#fdfaf4', DOG_EYE, { seed: .3, size: 1.12, fur: 1.1 }),
+  waffles: look(7, '#e8963f', '#c97a2c', '#fffaf0', DOG_EYE, { seed: .5, size: 1.08, fur: 1, leg: .55, fat: .35 }),
+  pickle: look(5, '#fbfaf7', '#1c1b1f', '#fff', DOG_EYE, { seed: .7, size: 1.16, fur: .35, leg: 1.08, fat: -.1 }),
+  gravy: look(0, '#e6b064', '#f3cd8f', '#fff', DOG_EYE, { seed: .2, size: 1.2, fur: 1.5, fat: .1 }),
+  steve: { ...catLook('ginger', .4, 1.18), E: c(DOG_EYE) },
 };
 export const HAT_FOR = { queen: 'crown', tux: 'mortar', siamese: 'bow' };
 export const WORLD_HAT = { snow: 'santa', night: 'witch', moon: 'bubble' };
