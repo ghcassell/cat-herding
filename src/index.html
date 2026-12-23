@@ -7,6 +7,7 @@
 <title>Herding Cats: The Great Meowgration</title>
 <meta name="description" content="One dog. Forty-five cats. No plan. A silly epic for your browser or TV.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 3l7 5h10l7-5v16a12 11 0 0 1-24 0z' fill='%23f29a3f'/><circle cx='11' cy='17' r='2.6'/><circle cx='21' cy='17' r='2.6'/><path d='M14 22h4l-2 2z' fill='%23e8707c'/></svg>">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <style>/*CSS*/</style>
 </head>
 <body>
@@ -22,5 +23,6 @@ window.WeakRef = window.WeakRef || class { constructor(v) { this.v = v; } deref(
 window.FinalizationRegistry = window.FinalizationRegistry || class { register() { } unregister() { } };
 </script>
 <script>/*JS*/</script>
+<script>if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>
