@@ -1,5 +1,5 @@
 // Cache-first offline shell. Bump by rebuilding: build.mjs stamps a new version into each build.
-const V = 'cats-my1hcho0', FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
+const V = 'cats-my1in6y9', FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));

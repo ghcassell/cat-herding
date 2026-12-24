@@ -8,6 +8,9 @@ import { Audio } from './audio.js';
 import { UI } from './ui.js';
 import { catLook, DOG_LOOK, HAT_FOR } from './creature.js';
 import { LEVELS, WORLDS, TYPES, DOGS, PERKS, LINES, STORY, ENDING, endlessLevel, chainWord } from './levels.js';
+import { version } from '../package.json';
+
+console.log('Herding Cats v' + version);
 
 // ------------------------------------------------------------ save
 const KEY = 'herdingcats.v1', fresh = () => ({ paws: {}, best: {}, types: {}, cats: [], total: 0, dog: 'biscuit', players: 1, endless: { wave: 0, score: 0 }, fails: {}, story: false, opt: { music: 7, sfx: 9, voice: false, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches, q: 'auto' }, tier: isTV ? 'low' : 'high' });
