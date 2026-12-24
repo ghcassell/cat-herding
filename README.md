@@ -6,6 +6,8 @@ You are Biscuit, a sheepdog. There are no sheep. A silly epic in 12 levels, plus
 
 **On a TV:** run `npm install` once, then `npm start`, and open the printed network address in the TV's browser (same Wi-Fi). Or upload `dist/index.html` to any web host. TVs start on low graphics; raise it in Options.
 
+**On a slow device:** the game lowers its graphics by itself. If it still runs under 24 frames a second on the lowest setting, it says so and suggests a more capable device. You can carry on anyway.
+
 | | Move | Bark (tap) | Laser (hold) | Pause |
 |---|---|---|---|---|
 | Keyboard | arrows or WASD | Space / Enter / J | Space / Enter / K | Esc |

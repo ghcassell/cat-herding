@@ -18,7 +18,7 @@ const paws = () => Object.values(save.paws).reduce((a, b) => a + b, 0), open = i
 // ------------------------------------------------------------ boot
 const TIER = { high: { shells: 11, cell: .03, shadow: 2048, grass: 42000, msaa: 4, pr: 1.5, px: 3.7e6 }, medium: { shells: 6, cell: .037, shadow: 1536, grass: 19000, msaa: 2, pr: 1, px: 2.1e6 }, low: { shells: 3, cell: .05, shadow: 1024, grass: 6500, low: true, pr: 1, px: 1.0e6 } };
 const canvas = document.getElementById('c'), pick = a => a[Math.floor(Math.random() * a.length)], wait = ms => new Promise(r => setTimeout(r, ms));
-let R, stage, W, H, scale = 1, tier, state = 'boot', mode = 'title', sim, ts = 1, tsT = 0, extra = null, last = 0, busy = false, endless = null, slow = 0, saidT = 0, tut = null, pendingTier = null;
+let R, stage, W, H, scale = 1, tier, state = 'boot', mode = 'title', sim, ts = 1, tsT = 0, extra = null, last = 0, busy = false, endless = null, slow = 0, pace = 0, warned = false, saidT = 0, tut = null, pendingTier = null;
 const ui = new UI(document.getElementById('ui')), audio = new Audio(), input = new Input(canvas);
 
 function resize() {
@@ -75,7 +75,7 @@ function goMeet(L) {
   swap(() => { state = 'meet'; mode = 'preview'; endless = L.endless ? { own: {}, mods: {} } : null; load(new Sim(L, { seed: L.endless ? Date.now() % 1e6 : 3 + (save.fails[L.id] || 0), dogs: party() })); audio.rate = 1; audio.choir = .1; audio.purr(0); audio.play(songFor(L)); ui.meet(L, input.hint(), goldScore(L)); const t = L.meet || (L.boss === 'hoover' ? 'tux' : L.endless ? 'kitten' : 'ginger'), weird = !L.meet && !L.endless; portrait('cat', catLook(t, .37, 1.05), L.world === 'moon' ? 'bubble' : L.world === 'snow' ? (HAT_FOR[t] || 'santa') : HAT_FOR[t], weird ? L.world === 'moon' ? { spin: 1, air: .8, sit: 0, lid: 0, pup: 1, y: .3 } : { sit: 0, air: .9, fluff: .3, lid: 0, pup: 1, bob: 9 } : { ...POSE[t], size: Math.min(1.2, TYPES[t].size) }); if (L.meet) setTimeout(() => audio.fx('mew', { type: t }), 500); ui.bind(() => { audio.fx('ok'); startPlay(); }); });
 }
 function startPlay() {
-  if (busy) return; state = 'play'; mode = 'intro'; stage.introT = 0; extra = null; ui.show('hud'); ui.hudInit(sim); input.players = sim.dogs.length; input.flush(); saidT = 0; tut = sim.L.tutorial ? { i: 0, d: 0, t: 0 } : null; ui.hint(''); ui.word(sim.L.endless ? 'SURVIVE!' : 'HERD!', '', '#fff6e4'); if (sim.L.say) setTimeout(() => state === 'play' && say(sim.L.say, true), 1300); setTimeout(() => { if (state === 'play' && mode === 'intro') mode = 'play'; }, 1500);
+  if (busy) return; state = 'play'; mode = 'intro'; stage.introT = 0; extra = null; ui.show('hud'); ui.hudInit(sim); input.players = sim.dogs.length; input.flush(); saidT = 0; tut = sim.L.tutorial ? { i: 0, d: 0, t: 0 } : null; ui.hint(''); ui.word(sim.L.endless ? 'SURVIVE!' : 'HERD!', '', '#fff6e4'); if (sim.L.say) setTimeout(() => state === 'play' && say(sim.L.say, true), 1300); setTimeout(() => { if (mode === 'intro') mode = 'play'; /* even while paused, or the level never starts */ }, 1500);
 }
 function goEndless() { const L = endlessLevel(1); goMeet({ ...L, meetText: ['NINE LIVES', 'IT DOES NOT END. NEITHER DO CATS.', 'Clear a wave, choose a treat, repeat until morale improves.', 'Every boxed cat buys you a little more time. Big clowders buy a lot more.'] }); }
 
@@ -107,7 +107,7 @@ function onEvent(e) {
 }
 
 // ------------------------------------------------------------ endless waves
-function wave(n) { audio.fx('win'); audio.laser(0); slowmo(.4, .5); setTimeout(() => { if (state !== 'play') return; state = 'perk'; const ks = Object.keys(PERKS).filter(k => (endless.own[k] || 0) < PERKS[k].max).sort(() => Math.random() - .5).slice(0, 3); ui.perks(n, ks, endless.own); ui.bind(e => { const k = e.dataset.k; if (busy) return; audio.fx('ok'); perk(k); nextWave(n); }, 1, tick); }, 900); }
+function wave(n) { const s = sim; audio.fx('win'); audio.laser(0); slowmo(.4, .5); const show = () => { if (sim === s && state === 'pause') { setTimeout(show, 200); return; } if (sim !== s || state !== 'play') return; state = 'perk'; const ks = Object.keys(PERKS).filter(k => (endless.own[k] || 0) < PERKS[k].max).sort(() => Math.random() - .5).slice(0, 3); ui.perks(n, ks, endless.own); ui.bind(e => { const k = e.dataset.k; if (busy) return; audio.fx('ok'); perk(k); nextWave(n); }, 1, tick); }; setTimeout(show, 900); }
 function perk(k) { const m = sim.mods; endless.own[k] = (endless.own[k] || 0) + 1; if (k === 'bark') m.bark *= 1.3; if (k === 'speed') m.speed *= 1.12; if (k === 'batt') m.batt *= 1.45; if (k === 'charge') m.charge *= 1.6; if (k === 'pull') m.pull *= 1.3; if (k === 'chain') m.chain += 1; if (k === 'time') sim.time += 25; if (k === 'luck') m.luck += 1; if (k === 'calm') m.calm *= .7; }
 function nextWave(n) {
   const go = () => { state = 'play'; mode = 'play'; ui.show('hud'); input.flush(); ui.word(`WAVE ${sim.wave}`, WORLDS[sim.L.world].name, '#fff6e4'); audio.choir = .1; audio.purr(0); }; if (n % 3) { sim.nextWave(); sim.homeN = 0; go(); return; }
@@ -139,7 +139,7 @@ function goOpts(at = 0) {
 let armed = false;
 function change(k, d) { const o = save.opt, i = ui.fi; if (k !== 'reset') armed = false; if (k === 'music' || k === 'sfx') { o[k] = (o[k] + d + 11) % 11; audio.setVol(k, o[k] / 10); } if (k === 'voice') { o.voice = !o.voice; if (o.voice) voice('The cat has found the settings menu.'); } if (k === 'shake') { o.shake = !o.shake; stage.noShake = !o.shake; } if (k === 'q') { const Q = ['auto', 'high', 'medium', 'low']; o.q = Q[(Q.indexOf(o.q) + d + 4) % 4]; const want = o.q === 'auto' ? save.tier : o.q; if (want !== tier) { store(); swap(() => { makeStage(); load(titleScene()); }); } } if (k === 'full') full(); if (k === 'reset') { if (armed) { try { localStorage.removeItem(KEY); } catch { } location.reload(); return; } armed = true; } if (k === 'back') { act.back(); return; } audio.fx('ok'); store(); setTimeout(() => state === 'opts' && goOpts(i), k === 'full' ? 250 : 0); }
 const full = () => { const d = document; d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.().catch(() => { }); };
-function pause() { if (state !== 'play' || busy) return; state = 'pause'; audio.laser(0); audio.vac(0); if (audio.c) audio.c.suspend(); ui.pause([['go', 'Resume'], ['again', 'Restart'], ['quit', sim.L.endless ? 'Give up' : 'Quit to map']]); ui.bind(e => { const k = e.dataset.k; audio.c?.resume(); if (k === 'go') resume(); if (k === 'again') sim.L.endless ? goEndless() : goMeet(sim.L); if (k === 'quit') sim.L.endless ? goTitle() : goMap(sim.L.id); }); }
+function pause(weak) { if (state !== 'play' || busy) return; state = 'pause'; audio.laser(0); audio.vac(0); if (audio.c) audio.c.suspend(); ui.pause([['go', weak ? 'Herd on anyway' : 'Resume'], ['again', 'Restart'], ['quit', sim.L.endless ? 'Give up' : 'Quit to map']], ...(weak ? ['Too many cats!', 'This device cannot keep up with them, even on low graphics. The Great Meowgration needs a more capable one. The cats suggest something powerful, and warm to sit on.'] : [])); ui.bind(e => { const k = e.dataset.k; audio.c?.resume(); if (k === 'go') resume(); if (k === 'again') sim.L.endless ? goEndless() : goMeet(sim.L); if (k === 'quit') sim.L.endless ? goTitle() : goMap(sim.L.id); }); }
 function resume() { audio.c?.resume(); state = 'play'; ui.show('hud'); input.flush(); }
 
 // ------------------------------------------------------------ input routing
@@ -166,10 +166,13 @@ function frame(now) {
     if (state === 'play' || state === 'ending') ui.hud(sim, stage, W, H); if (state === 'play') { tutorial(dt); if ((idle += dt) > 17) { idle = 0; say('idle'); } }
   } else if (state === 'title' && Math.random() < dt * .5) { const c = pick(sim.cats); if (c && c.state === 'free') { c.act = pick(['sit', 'loaf', 'groom', 'sit']); if (Math.random() < .3) audio.fx('mew', { type: c.type, pan: .3 }); } }
   if ((amb -= dt) < 0) { amb = 2 + Math.random() * 5; const k = stage.kind; if (k === 'meadow' || k === 'sakura') audio.fx('chirp'); if (k === 'night') audio.fx('cricket'); }
-  if (state !== 'pause') stage.frame(g, mode, extra); if (!document.hidden && state === 'play') govern(raw);
+  if (state !== 'pause') stage.frame(g, mode, extra); if (!document.hidden && !busy && state !== 'pause') govern(raw);
 }
-/** drop resolution first, then whole quality tier (applied at the next level load) */
-function govern(dt) { slow += ((dt > .0215 ? 1 : -.6) - slow * .02) * dt; slow = Math.max(0, slow); if (slow > 1.4) { slow = 0; if (scale > .68) { scale -= .11; resize(); } else if (save.opt.q === 'auto' && tier !== 'low') pendingTier = tier === 'high' ? 'medium' : 'low'; } }
+/** drop resolution first, then whole quality tier (applied at the next level load). A crawl (under 24 fps) goes straight to the bottom of both; still crawling down there means the device is too weak, so say so, once per visit */
+function govern(dt) { slow += ((dt > .0215 ? 1 : -.6) - slow * .02) * dt; slow = Math.max(0, slow); pace += (dt - pace) * dt; if (slow < 1.4) return; slow = 0; const crawl = pace > .042, auto = save.opt.q === 'auto' && tier !== 'low';
+  if (crawl && auto) pendingTier = 'low'; if (scale > .68) { scale = crawl ? .67 : scale - .11; resize(); } else if (auto) pendingTier = crawl || tier === 'medium' ? 'low' : 'medium';
+  else if (crawl && tier === 'low' && !warned && state === 'play' && mode === 'play') { warned = true; pause(true); busy = true; setTimeout(() => { busy = false; }, 900); /* or the next bark would dismiss it unread */ }
+}
 
 audio.vol = { music: save.opt.music / 10, sfx: save.opt.sfx / 10 }; audio.onNote = (when, d) => { if (mode === 'title' || mode === 'win' || mode === 'story') setTimeout(() => { stage.beat = 1; stage.beatD = d; }, Math.max(0, when * 1000)); };
 (async () => {

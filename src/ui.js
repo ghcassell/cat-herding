@@ -50,7 +50,7 @@ export class UI {
   perks(wave, ks, own) { const s = this.scr.perk; s.querySelector('h2').textContent = `Wave ${wave} cleared!`; s.querySelector('p').textContent = 'Pick a treat'; s.querySelector('.cards').innerHTML = ks.map(k => `<div class="card" data-k="${k}"><div class="em">${icon(k)}</div><h3>${PERKS[k].name}</h3>${PERKS[k].text}${own[k] ? `<br><b>Owned ×${own[k]}</b>` : ''}</div>`).join(''); this.show('hud', 'perk'); }
   list(id, items) { this.scr[id].querySelector('.list').innerHTML = items; this.show(id); }
   side(id, html) { this.scr[id].querySelector('.side').innerHTML = html; }
-  pause(btns) { this.scr.pause.querySelector('.pan').innerHTML = `<h2 style="font-size:3rem">Paused</h2><p style="font-size:1.25rem;margin-bottom:.8rem">The cats have not noticed.</p>` + btns.map(([k, t]) => `<div class="btn" data-k="${k}">${t}</div>`).join(''); this.show('hud', 'pause'); }
+  pause(btns, title = 'Paused', text = 'The cats have not noticed.') { this.scr.pause.querySelector('.pan').innerHTML = `<h2 style="font-size:3rem">${title}</h2><p style="font-size:1.25rem;margin:0 auto .8rem;max-width:32rem">${text}</p>` + btns.map(([k, t]) => `<div class="btn" data-k="${k}">${t}</div>`).join(''); this.show('hud', 'pause'); }
 
   // ---- hud
   hudInit(sim) {
